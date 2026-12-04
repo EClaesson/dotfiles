@@ -7,7 +7,7 @@
     <x>0</x>
     <y>0</y>
     <width>1189</width>
-    <height>792</height>
+    <height>900</height>
    </rect>
   </property>
   <layout class="QVBoxLayout" name="verticalLayout">
@@ -42,6 +42,13 @@
          </property>
          <property name="wordWrap">
           <bool>true</bool>
+         </property>
+        </widget>
+       </item>
+       <item>
+        <widget class="QLabel" name="label_28">
+         <property name="text">
+          <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; font-weight:700; color:#ffaa00;&quot;&gt;IMPORTANT&lt;/span&gt; If you use a &lt;span style=&quot; font-weight:700;&quot;&gt;HDD&lt;/span&gt; as your /home drive and experience lag/stutter every few seconds, please disable &lt;span style=&quot; font-weight:700;&quot;&gt;Crash Recovery&lt;/span&gt; in the &lt;span style=&quot; font-weight:700;&quot;&gt;Debug / Experimental&lt;/span&gt; tab.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
          </property>
         </widget>
        </item>
@@ -268,6 +275,13 @@
            </widget>
           </item>
           <item>
+           <widget class="QCheckBox" name="kcfg_restoreNoBorder">
+            <property name="text">
+             <string>Restore no titlebar and frame state - applications will remember their no titlebar and frame state</string>
+            </property>
+           </widget>
+          </item>
+          <item>
            <widget class="QCheckBox" name="kcfg_restoreWindowsWithoutCaption">
             <property name="text">
              <string>Restore windows with empty caption (window title) - If disabled, windows with empty caption will not be restored at all (left with default size and position)</string>
@@ -421,6 +435,7 @@
       <zorder>label_24</zorder>
       <zorder>label_25</zorder>
       <zorder>label_26</zorder>
+      <zorder>label_28</zorder>
      </widget>
      <widget class="QWidget" name="tab">
       <attribute name="icon">
@@ -785,6 +800,84 @@ When upgrading from an earlier version, a reboot might be required to enable the
         </widget>
        </item>
        <item>
+        <widget class="QGroupBox" name="kcfg_sessionStartBlock">
+         <property name="title">
+          <string>Block Restoration After Session Start</string>
+         </property>
+         <property name="checkable">
+          <bool>true</bool>
+         </property>
+         <property name="checked">
+          <bool>false</bool>
+         </property>
+         <layout class="QVBoxLayout" name="verticalLayout_13">
+          <item>
+           <widget class="QLabel" name="label_27">
+            <property name="text">
+             <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;&lt;span style=&quot; color:#ffaa00;&quot;&gt;WARNING&lt;/span&gt; Windows will only restore for this many seconds after session start then stop restoring (reboot, relog or enabling the script all count as session start). You can toggle back restoration (&lt;span style=&quot; font-weight:700; color:#ffaa00;&quot;&gt;Meta+X&lt;/span&gt;) at any time. Window positions are still saved even if restoration is disabled, so all apps that start within the allowed session start time will be restored (you can of course disable restoration sooner (&lt;span style=&quot; font-weight:700; color:#ffaa00;&quot;&gt;Meta+X&lt;/span&gt;)).&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+            </property>
+            <property name="wordWrap">
+             <bool>true</bool>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QSlider" name="kcfg_sessionStartBlockTime">
+            <property name="minimum">
+             <number>15</number>
+            </property>
+            <property name="maximum">
+             <number>120</number>
+            </property>
+            <property name="value">
+             <number>25</number>
+            </property>
+            <property name="orientation">
+             <enum>Qt::Orientation::Horizontal</enum>
+            </property>
+            <property name="tickPosition">
+             <enum>QSlider::TickPosition::TicksBelow</enum>
+            </property>
+            <property name="tickInterval">
+             <number>1</number>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <layout class="QHBoxLayout" name="horizontalLayout_8">
+            <item>
+             <widget class="QLabel" name="label_31">
+              <property name="text">
+               <string>15</string>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QLabel" name="label_30">
+              <property name="text">
+               <string>seconds</string>
+              </property>
+              <property name="alignment">
+               <set>Qt::AlignmentFlag::AlignCenter</set>
+              </property>
+             </widget>
+            </item>
+            <item>
+             <widget class="QLabel" name="label_29">
+              <property name="text">
+               <string>120</string>
+              </property>
+              <property name="alignment">
+               <set>Qt::AlignmentFlag::AlignRight|Qt::AlignmentFlag::AlignTrailing|Qt::AlignmentFlag::AlignVCenter</set>
+              </property>
+             </widget>
+            </item>
+           </layout>
+          </item>
+         </layout>
+        </widget>
+       </item>
+       <item>
         <widget class="QGroupBox" name="kcfg_sessionRestore">
          <property name="title">
           <string>Session Restore Overrides</string>
@@ -857,6 +950,13 @@ When upgrading from an earlier version, a reboot might be required to enable the
            <widget class="QCheckBox" name="kcfg_sessionRestoreKeepBelow">
             <property name="text">
              <string>Restore keep below state - applications will remember their keep below state</string>
+            </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QCheckBox" name="kcfg_sessionRestoreNoBorder">
+            <property name="text">
+             <string>Restore no titlebar and frame state - applications will remember their no titlebar and frame state</string>
             </property>
            </widget>
           </item>
@@ -1188,6 +1288,94 @@ When upgrading from an earlier version, a reboot might be required to enable the
             <property name="text">
              <string>Only save during shutdown (on script closure) - enable this if you experience lag when using the script - this could be caused by using a hard disk drive (HDD) as your /home drive</string>
             </property>
+           </widget>
+          </item>
+          <item>
+           <widget class="QGroupBox" name="kcfg_liveBackup">
+            <property name="title">
+             <string>Crash Recovery</string>
+            </property>
+            <property name="checkable">
+             <bool>true</bool>
+            </property>
+            <layout class="QVBoxLayout" name="verticalLayout_liveBackup">
+             <item>
+              <widget class="QLabel" name="label_liveBackupExplanation">
+               <property name="text">
+                <string>Periodically backups the current positions of all open windows (only if a change was detected since last backup to avoid unecessary disk writes). This is useful if the system shuts down unexpectedly for any reason (such as system crash, battery runs out, a forced shutdown using power button, etc). In such scenario, window positions will be restored from the last backup. Higher time between backups reduces disk writes but increases the risk of losing recent window changes. HDD users might experience minor lag spikes during disk writes so disable this feature or increase the time between backup attempts.</string>
+               </property>
+               <property name="wordWrap">
+                <bool>true</bool>
+               </property>
+              </widget>
+             </item>
+             <item>
+              <widget class="QCheckBox" name="kcfg_blockLiveBackupOnFullscreen">
+               <property name="text">
+                <string>Disable crash recovery while a full-screen application is running - this prevents crashes for World of Warcraft Forever, no other games are currently known to crash.</string>
+               </property>
+               <property name="checked">
+                <bool>true</bool>
+               </property>
+              </widget>
+             </item>
+             <item>
+              <widget class="QSlider" name="kcfg_liveBackupInterval">
+               <property name="minimum">
+                <number>5</number>
+               </property>
+               <property name="maximum">
+                <number>600</number>
+               </property>
+               <property name="singleStep">
+                <number>5</number>
+               </property>
+               <property name="value">
+                <number>25</number>
+               </property>
+               <property name="orientation">
+                <enum>Qt::Orientation::Horizontal</enum>
+               </property>
+               <property name="tickPosition">
+                <enum>QSlider::TickPosition::TicksBelow</enum>
+               </property>
+               <property name="tickInterval">
+                <number>5</number>
+               </property>
+              </widget>
+             </item>
+             <item>
+              <layout class="QHBoxLayout" name="hBoxLayout_liveBackupInterval">
+               <item>
+                <widget class="QLabel" name="label_liveBackupIntervalMin">
+                 <property name="text">
+                  <string>  5</string>
+                 </property>
+                </widget>
+               </item>
+               <item>
+                <widget class="QLabel" name="label_liveBackupIntervalInfo">
+                 <property name="text">
+                  <string>seconds between backup attempts</string>
+                 </property>
+                 <property name="alignment">
+                  <set>Qt::AlignmentFlag::AlignCenter</set>
+                 </property>
+                </widget>
+               </item>
+               <item>
+                <widget class="QLabel" name="label_liveBackupIntervalMax">
+                 <property name="text">
+                  <string>600</string>
+                 </property>
+                 <property name="alignment">
+                  <set>Qt::AlignmentFlag::AlignRight|Qt::AlignmentFlag::AlignTrailing|Qt::AlignmentFlag::AlignVCenter</set>
+                 </property>
+                </widget>
+               </item>
+              </layout>
+             </item>
+            </layout>
            </widget>
           </item>
           <item>

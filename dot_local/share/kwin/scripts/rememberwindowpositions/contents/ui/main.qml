@@ -23,6 +23,7 @@ Item {
     property var defaultConfig: ({})
 
     property int restoreMode: 0
+    property int liveBackupBlockers: 0
 
     function log(string) {
         if (!debugLogs) return;
@@ -157,6 +158,7 @@ Item {
             restoreMinimized: KWin.readConfig("restoreMinimized", true),
             restoreKeepAbove: KWin.readConfig("restoreKeepAbove", true),
             restoreKeepBelow: KWin.readConfig("restoreKeepBelow", true),
+            restoreNoBorder: KWin.readConfig("restoreNoBorder", true),
             restoreWindowsWithoutCaption: KWin.readConfig("restoreWindowsWithoutCaption", true),
             restoreTile: KWin.readConfig("restoreTile", true),
             restoreResizedQuickTile: KWin.readConfig("restoreResizedQuickTile", false),
@@ -174,6 +176,8 @@ Item {
             perfectMultiWindowRestoreList: stringListToNormalAndWildcard(KWin.readConfig("perfectMultiWindowRestoreList", browserList)),
             loginBoost: KWin.readConfig("loginBoost", true),
             loginBoostMultiplier: KWin.readConfig("loginBoostMultiplier", 2),
+            sessionStartBlock: KWin.readConfig("sessionStartBlock", false),
+            sessionStartBlockTime: KWin.readConfig("sessionStartBlockTime", 25),
             sessionRestore: KWin.readConfig("sessionRestore", false),
             sessionRestoreSize: KWin.readConfig("sessionRestoreSize", true),
             sessionRestoreVirtualDesktop: KWin.readConfig("sessionRestoreVirtualDesktop", true),
@@ -181,12 +185,16 @@ Item {
             sessionRestoreMinimized: KWin.readConfig("sessionRestoreMinimized", true),
             sessionRestoreKeepAbove: KWin.readConfig("sessionRestoreKeepAbove", true),
             sessionRestoreKeepBelow: KWin.readConfig("sessionRestoreKeepBelow", true),
+            sessionRestoreNoBorder: KWin.readConfig("sessionRestoreNoBorder", true),
             sessionRestoreTime: KWin.readConfig("sessionRestoreTime", 25),
             blacklist: stringListToNormalAndWildcard(KWin.readConfig("blacklist", "org.kde.spectacle\norg.kde.polkit-kde-authentication-agent-1\nsteam*\norg.kde.plasmashell\nkwin\nksmserver\nsystemsettings\nkcm_kwinrules\norg.kde.kmenuedit\norg.kde.ark\norg.kde.plasma.emojier\norg.freedesktop.impl.portal.desktop.kde")),
             whitelist: stringListToNormalAndWildcard(KWin.readConfig("whitelist", browserList)),
             printApplicationNameToLog: KWin.readConfig("printApplicationNameToLog", true),
             printMonitorInfoToLog: KWin.readConfig("printMonitorInfoToLog", false),
             onlySaveOnShutdown: KWin.readConfig("onlySaveOnShutdown", false),
+            liveBackup: KWin.readConfig("liveBackup", true),
+            liveBackupInterval: KWin.readConfig("liveBackupInterval", 30),
+            blockLiveBackupOnFullscreen: KWin.readConfig("blockLiveBackupOnFullscreen", true),
             // confidence
             confidence: [
                 { caption: 100, matchingDimentions: 2, allowHeightShrinking: false }, // Caption and size match
@@ -232,7 +240,8 @@ Item {
             activity: config.restoreActivities,
             minimized: config.restoreMinimized,
             keepAbove: config.restoreKeepAbove,
-            keepBelow: config.restoreKeepBelow
+            keepBelow: config.restoreKeepBelow,
+            noBorder: config.restoreNoBorder
         };
     }
 
@@ -306,7 +315,9 @@ Item {
             }
         }
 
-        log('getHighestCaptionScore highestScore: ' + highestScore + ' caption client: ' + client.caption + ' caption save: ' + windowData.saved[highestIndex].caption);
+        if (highestIndex >= 0) {
+            log('getHighestCaptionScore highestScore: ' + highestScore + ' caption client: ' + client.caption + ' caption save: ' + windowData.saved[highestIndex].caption);
+        }
 
         return returnIndex ? [highestScore, highestIndex] : highestScore;
     }
@@ -338,7 +349,9 @@ Item {
             }
         }
 
-        log('getHighestCaptionScoreIgnoreNumbers highestScore: ' + highestScore + ' caption client: ' + client.caption + ' caption save: ' + windowData.saved[highestIndex].caption);
+        if (highestIndex >= 0) {
+            log('getHighestCaptionScoreIgnoreNumbers highestScore: ' + highestScore + ' caption client: ' + client.caption + ' caption save: ' + windowData.saved[highestIndex].caption);
+        }
 
         return returnIndex ? [highestScore, highestIndex] : highestScore;
     }
@@ -400,6 +413,7 @@ Item {
         let minimizedRestored = false;
         let keepAboveRestored = false;
         let keepBelowRestored = false;
+        let noBorderRestored = false;
         let zRestored = false;
 
         let restoreSession = saveData.sessionRestore ? config.loginOverride : false;
@@ -410,6 +424,7 @@ Item {
         let restoreMinimized = restoreSession ? config.sessionRestoreMinimized : windowConfig.minimized;
         let restoreKeepAbove = restoreSession ? config.sessionRestoreKeepAbove : windowConfig.keepAbove;
         let restoreKeepBelow = restoreSession ? config.sessionRestoreKeepBelow : windowConfig.keepBelow;
+        let restoreNoBorder = restoreSession ? config.sessionRestoreNoBorder : windowConfig.noBorder;
 
         let mouseTilerAutoTilePreventsRestore = false;
 
@@ -435,6 +450,13 @@ Item {
         setAutoTilerRestoredFlag(client);
 
         if (!mouseTilerAutoTilePreventsRestore) {
+            // Restore noBorder
+            if (saveData.noBorder && restoreNoBorder) {
+                log('Attempting to restore window noBorder');
+                client.noBorder = true;
+                noBorderRestored = true;
+            }
+
             // Restore frame geometry
             if (config.perScreenRestore && saveData.position) {
                 log('Restoring frame geometry based on screen position');
@@ -636,7 +658,7 @@ Item {
             }
         }
 
-        logE(client.resourceClass + ' restored - z: ' + zRestored + ' positon: ' + positionRestored + ' size: ' + sizeRestored + ' desktop: ' + virtualDesktopRestored + ' minimized: ' + minimizedRestored + ' keepAbove: ' + keepAboveRestored + ' keepBelow: ' + keepBelowRestored + ' caption score: ' + captionScore + ' internalId: ' + client.internalId);
+        logE(client.resourceClass + ' restored - z: ' + zRestored + ' positon: ' + positionRestored + ' size: ' + sizeRestored + ' desktop: ' + virtualDesktopRestored + ' minimized: ' + minimizedRestored + ' keepAbove: ' + keepAboveRestored + ' keepBelow: ' + keepBelowRestored + ' noBorder: ' + noBorderRestored + ' caption score: ' + captionScore + ' internalId: ' + client.internalId);
         log('- caption   save: ' + saveData.caption);
         log('- caption window: ' + client.caption);
     }
@@ -985,6 +1007,18 @@ Item {
                 break;
         }
 
+        var liveBackupClosedBlocker = false;
+
+        if (config.liveBackup && config.blockLiveBackupOnFullscreen) {
+            if (client.fullScreen) {
+                liveBackupClosedBlocker = true;
+                liveBackupBlockers++;
+                // log('Live backup blocker started - ' + client.resourceClass + ' - blocker count: ' + liveBackupBlockers);
+            }
+            client.closed.connect(onLiveBackupBlockerClosed);
+            client.fullScreenChanged.connect(onLiveBackupFullScreenChanged);
+        }
+
         let currentConfig = getCurrentConfig(client);
         if (config.printApplicationNameToLog) logAppInfo(client.resourceClass, currentConfig.override);
         if (currentConfig.listenToCaptionChange) {
@@ -1010,6 +1044,28 @@ Item {
                 delete client.rwp_captionListenerAdded;
             }
             removeWindow(client);
+        }
+
+        function onLiveBackupFullScreenChanged() {
+            if (client.fullScreen) {
+                liveBackupClosedBlocker = true;
+                liveBackupBlockers++;
+                // log('Live backup blocker status changed - block - ' + client.resourceClass + ' - blocker count: ' + liveBackupBlockers);
+            } else {
+                // log('Live backup blocker status changed - unblock - ' + client.resourceClass);
+                liveBackupBlockers--;
+                liveBackupClosedBlocker = false;
+            }
+        }
+
+        function onLiveBackupBlockerClosed() {
+            if (liveBackupClosedBlocker) {
+                // log('Live backup blocker closed - ' + client.resourceClass);
+                liveBackupBlockers--;
+                liveBackupClosedBlocker = false;
+            }
+            client.closed.disconnect(onLiveBackupBlockerClosed);
+            client.fullScreenChanged.disconnect(onLiveBackupFullScreenChanged);
         }
 
         function onCaptionChanged() {
@@ -1225,6 +1281,7 @@ Item {
                 minimized      : client.minimized,
                 keepAbove      : client.keepAbove,
                 keepBelow      : client.keepBelow,
+                noBorder       : client.noBorder,
                 // outputName     : client.output.name,
                 stackingOrder  : currentWindowOrder == -1 ? client.stackingOrder : currentWindowOrder,
                 desktopNumber  : client.onAllDesktops ? -1 : client.desktops[0].x11DesktopNumber,
@@ -1355,6 +1412,26 @@ Item {
             log('Setting sessionStartedTimer for ' + delay);
             sessionStartedTimer.interval = delay;
             sessionStartedTimer.start();
+        }
+    }
+
+    Timer {
+        id: liveBackupTimer
+
+        repeat: true
+        running: false
+        onTriggered: saveLiveBackup()
+    }
+
+    Timer {
+        id: disableRestorationTimer
+
+        repeat: false
+        running: false
+        onTriggered: () => {
+            logE('disableRestorationTimer expired - blocking restoration of ALL windows');
+            restoreMode = 2;
+            onScreenDisplay.show('Blocking restoration of ALL windows!', 'emblem-readonly');
         }
     }
 
@@ -1555,6 +1632,7 @@ Item {
                     minimized        : save.m == 1,   // minimized
                     keepAbove        : save.k == 1,   // keepAbove
                     keepBelow        : save.b == 1,   // keepBelow
+                    noBorder         : save.f == 1,   // noBorder
                     stackingOrder    : save.s,        // stackingOrder
                     desktopNumber    : save.d,        // desktopNumber
                     activities       : save.a,        // activities
@@ -1594,6 +1672,94 @@ Item {
             }
         }
 
+        logE('Loaded ' + Object.keys(convertedWindows).length + ' apps from settings');
+
+        let liveBackupExtras = JSON.parse(settings.rememberwindowpositions_liveBackupsExtras);
+        let liveBackups = JSON.parse(settings.rememberwindowpositions_liveBackups);
+        let liveCount = 0;
+        if (config.liveBackup && liveBackupExtras.lastAccessTime) {
+            for (let key in liveBackups) {
+                let liveBackupIsNewer = (!convertedWindows[key] || liveBackupExtras.lastAccessTime >= convertedWindows[key].lastAccessTime);
+                if (!convertedWindows[key] || convertedWindows[key].saved.length === 0 || liveBackupIsNewer) {
+                    let live = liveBackups[key];
+                    if (convertedWindows[key] && convertedWindows[key].saved.length > 0 && liveBackupIsNewer) {
+                        logE('Live backup is newer than saved data for: ' + key + ' - using live backup');
+                    } else {
+                        logE('Using live backup for: ' + key + ' windowCountLastSession: ' + live.w);
+                    }
+                    let liveConverted = {
+                        saved                  : [],
+                        lastAccessTime         : liveBackupExtras.lastAccessTime,
+                        windowCountLastSession : live.w,
+                        windowCount            : 0,
+                        instantMatchRestored   : 0,
+                        restoredTotal          : 0,
+                        loading                : [],
+                        closed                 : []
+                    };
+                    for (let i = 0; i < live.s.length; i++) {
+                        let save = live.s[i];
+                        liveConverted.saved.push({
+                            caption          : save.c,
+                            x                : save.x,
+                            y                : save.y,
+                            width            : save.w,
+                            height           : save.h,
+                            minimized        : save.m == 1,
+                            keepAbove        : save.k == 1,
+                            keepBelow        : save.b == 1,
+                            noBorder         : save.f == 1,
+                            stackingOrder    : save.s,
+                            desktopNumber    : save.d,
+                            activities       : save.a,
+                            rememberAlways   : save.r == 1,
+                            singleWindow     : save.n == 1,
+                            position         : save.p ? {
+                                x            : save.p.x,
+                                y            : save.p.y,
+                                serialNumber : save.p.s,
+                                name         : save.p.n
+                            } : undefined,
+                            sessionRestore   : save.z == 1,
+                            alreadyMatched   : false,
+                            tile             : save.t ? {
+                                quick        : save.t.q == 1,
+                                x            : save.t.x,
+                                y            : save.t.y,
+                                width        : save.t.w,
+                                height       : save.t.h,
+                                left         : save.t.l,
+                                right        : save.t.r,
+                                top          : save.t.t,
+                                bottom       : save.t.b
+                            } : undefined,
+                            mouseTilerAuto   : save.o
+                        });
+                    }
+
+                    if (convertedWindows[key]) {
+                        for (let i = 0; i < convertedWindows[key].saved.length; i++) {
+                            if (convertedWindows[key].saved[i].rememberAlways) {
+                                let saveIndex = liveConverted.saved.findIndex((s) => convertedWindows[key].saved[i].caption === s.caption);
+                                if (saveIndex == -1) {
+                                    // logE('Found saved rememberAlways window that did not exist in live backup - adding back: ' + convertedWindows[key].saved[i].caption);
+                                    liveConverted.saved.push(convertedWindows[key].saved[i]);
+                                }
+                            }
+                        }
+                    }
+
+                    convertedWindows[key] = liveConverted;
+                    liveCount++;
+                }
+            }
+        }
+        if (liveCount > 0) {
+            logE('Loaded ' + liveCount + ' apps from live backup');
+        } else {
+            logE('No live backup saves to load... (Enabled: ' + config.liveBackup + ')');
+        }
+
         //log('Load - converted windows: ' + JSON.stringify(convertedWindows));
         config.windows = convertedWindows;
     }
@@ -1630,6 +1796,7 @@ Item {
                         m: save.minimized ? 1 : 0,         // minimized
                         k: save.keepAbove ? 1 : 0,         // keepAbove
                         b: save.keepBelow ? 1 : 0,         // keepBelow
+                        f: save.noBorder ? 1 : 0,          // noBorder
                         s: save.stackingOrder,             // stackingOrder
                         d: save.desktopNumber,             // desktopNumber
                         a: save.activities,                // activities
@@ -1669,12 +1836,90 @@ Item {
         log('Windows saved!');
     }
 
+    function saveLiveBackup() {
+        if (config.liveBackupInterval <= 0) return;
+        if (liveBackupBlockers > 0) {
+            log('Unable to live backup - ' + liveBackupBlockers + ' blockers found!');
+            return;
+        } else {
+            log('Performing live backup...');
+        }
+        let liveData = {};
+        const clients = Workspace.stackingOrder;
+        for (let i = 0; i < clients.length; i++) {
+            let client = clients[i];
+            if (!isValidWindow(client)) continue;
+            let currentConfig = getCurrentConfig(client);
+            if (currentConfig.blocked || currentConfig.rememberNever) continue;
+
+            let name = client.resourceClass;
+            if (!liveData[name]) {
+                liveData[name] = {
+                    s: [],
+                    w: 0
+                };
+            }
+
+            if (!currentConfig.rememberAlways) {
+                liveData[name].w++;
+            }
+
+            let convertedPosition = client.output.mapFromGlobal(client.pos);
+            let tileData = convertTileData(client);
+            liveData[name].s.push({
+                c: client.caption.toString(),
+                x: client.x,
+                y: client.y,
+                w: client.width,
+                h: client.height,
+                m: client.minimized ? 1 : 0,
+                k: client.keepAbove ? 1 : 0,
+                b: client.keepBelow ? 1 : 0,
+                f: client.noBorder ? 1 : 0,
+                s: i,
+                d: client.onAllDesktops ? -1 : client.desktops[0].x11DesktopNumber,
+                a: [...client.activities],
+                r: currentConfig.rememberAlways ? 1 : 0,
+                n: currentConfig.window ? 1 : 0,
+                p: {
+                    x: convertedPosition.x,
+                    y: convertedPosition.y,
+                    s: client.output.serialNumber,
+                    n: client.output.name
+                },
+                z: 0, // sessionRestore - it's probably ok to skip
+                t: tileData ? {
+                    q: tileData.quick ? 1 : 0,
+                    x: tileData.x,
+                    y: tileData.y,
+                    w: tileData.width,
+                    h: tileData.height,
+                    l: tileData.left,
+                    r: tileData.right,
+                    t: tileData.top,
+                    b: tileData.bottom
+                } : undefined,
+                o: client.mt_autoRestore ? client.mt_autoRestore : 0
+            });
+        }
+
+        let liveDataToSave = JSON.stringify(liveData);
+        if (settings.rememberwindowpositions_liveBackups === liveDataToSave) {
+            log('Live data NOT changed...');
+        } else {
+            log('Live data changed - saving...');
+            settings.rememberwindowpositions_liveBackupsExtras = JSON.stringify({lastAccessTime: Date.now()});
+            settings.rememberwindowpositions_liveBackups = liveDataToSave;
+        }
+    }
+
     function addDefaultOverrides() {
         // settings.rememberwindowpositions_currentDefaultOverrideCount = 0;
         const defaultOverrides = [
             { add: true, application: 'gimp', window: 'GIMP Startup' },           // Gimp splash screen
             { add: true, application: 'org.shotcut.Shotcut', window: 'Shotcut' }, // Shotcut splash screen
-            { add: true, application: 'brave-browser', window: 'Brave' }          // Brave profile selector
+            { add: true, application: 'brave-browser', window: 'Brave' },         // Brave profile selector
+            { add: true, application: 'discord', window: 'Discord Updater' }      // Discord updater splash screen
         ];
         let modified = false;
 
@@ -1698,7 +1943,8 @@ Item {
                             activity: defaultConfig.activity,
                             minimized: defaultConfig.minimized,
                             keepAbove: defaultConfig.keepAbove,
-                            keepBelow: defaultConfig.keepBelow
+                            keepBelow: defaultConfig.keepBelow,
+                            noBorder: defaultConfig.noBorder
                         },
                         windows: {}
                     };
@@ -1717,7 +1963,8 @@ Item {
                         activity: defaultConfig.activity,
                         minimized: defaultConfig.minimized,
                         keepAbove: defaultConfig.keepAbove,
-                        keepBelow: defaultConfig.keepBelow
+                        keepBelow: defaultConfig.keepBelow,
+                        noBorder: defaultConfig.noBorder
                     };
                     modified = true;
                 }
@@ -1763,7 +2010,8 @@ Item {
                     activity        : application.a == 1, // activity
                     minimized       : application.m == 1, // minimized
                     keepAbove       : application.k == 1, // keepAbove
-                    keepBelow       : application.b == 1  // keepBelow
+                    keepBelow       : application.b == 1, // keepBelow
+                    noBorder        : application.f == 1  // noBorder
                 },
                 windows             : {}                  // windows
             };
@@ -1780,7 +2028,8 @@ Item {
                     activity        : window.a == 1, // activity
                     minimized       : window.m == 1, // minimized
                     keepAbove       : window.k == 1, // keepAbove
-                    keepBelow       : window.b == 1  // keepBelow
+                    keepBelow       : window.b == 1, // keepBelow
+                    noBorder        : window.f == 1  // noBorder
                 };
             }
         }
@@ -1812,6 +2061,7 @@ Item {
                 m: appConfig.minimized       ? 1 : 0, // minimized
                 k: appConfig.keepAbove       ? 1 : 0, // keepAbove
                 b: appConfig.keepBelow       ? 1 : 0, // keepBelow
+                f: appConfig.noBorder        ? 1 : 0, // noBorder
                 w: {}                                 // windows
             };
             for (let windowKey in application.windows) {
@@ -1827,7 +2077,8 @@ Item {
                     a: window.activity        ? 1 : 0, // activity
                     m: window.minimized       ? 1 : 0, // minimized
                     k: window.keepAbove       ? 1 : 0, // keepAbove
-                    b: window.keepBelow       ? 1 : 0  // keepBelow
+                    b: window.keepBelow       ? 1 : 0, // keepBelow
+                    f: window.noBorder        ? 1 : 0  // noBorder
                 };
             }
         }
@@ -1842,6 +2093,8 @@ Item {
         id: settings
         property string rememberwindowpositions_windows: "{}"
         property string rememberwindowpositions_configOverrides: "{}"
+        property string rememberwindowpositions_liveBackups: "{}"
+        property string rememberwindowpositions_liveBackupsExtras: "{}"
         property int rememberwindowpositions_currentDefaultOverrideCount: 0
         // property bool rememberwindowpositions_autoShowMainMenu: true
     }
@@ -1884,6 +2137,16 @@ Item {
         // Clear expired apps to reduce used save-file space
         clearExpiredApps();
 
+        if (config.liveBackup) {
+            liveBackupTimer.interval = config.liveBackupInterval * 1000;
+            liveBackupTimer.start();
+        }
+
+        if (config.sessionStartBlock) {
+            disableRestorationTimer.interval = config.sessionStartBlockTime * 1000;
+            disableRestorationTimer.start();
+        }
+
         // if (settings.rememberwindowpositions_autoShowMainMenu) {
         //     showMainMenu();
         // }
@@ -1892,6 +2155,7 @@ Item {
     Component.onDestruction: {
         log('Closing...');
         updateSessionRestoreSaves();
+        saveLiveBackup();
         saveWindowsToSettings(true);
         saveOverridesToSettings();
     }
@@ -1953,6 +2217,9 @@ Item {
         text: "Remember Window Positions: Block Restoration Toggle"
         sequence: "Meta+X"
         onActivated: {
+            if (disableRestorationTimer.running) {
+                disableRestorationTimer.stop();
+            }
             switch (restoreMode) {
                 case 0:
                     restoreMode++;

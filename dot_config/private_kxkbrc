@@ -1,4 +1,6 @@
 [Layout]
 LayoutList=se
+Options=compose:paus
+ResetOldOptions=true
 Use=true
 VariantList=nodeadkeys

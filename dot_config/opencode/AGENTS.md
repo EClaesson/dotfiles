@@ -13,7 +13,7 @@
 
 # Memory
 
-- Use the `ctx_memory` command to store information about any durable decision regarding architecture, constraints, configuration or information otherwise useful in future sessions of the project.
+- Use the default file-based storage to store information about any durable decision regarding architecture, constraints, configuration or information otherwise useful in future sessions of the project.
 
 # Bash
 

@@ -19,7 +19,9 @@ QtObject {
     property int configMaxAutoTileDelay: 5
     property int configMaxAutoTileDelaySessionStart: 10
     property var configAutoTileBlacklist: ([])
+    property int configAutoTileToggleBehavior: 0
     property var configAutoTileIds: ([])
+    property var configAutoTileIdsFromToolbar: ([])
 
     // Use to determine if people can auto-tile
     property bool autoTileInitialized: false
@@ -47,6 +49,8 @@ QtObject {
     property var activeWindow: Workspace.activeWindow
 
     property var allConnections: ({})
+
+    property int autoTilingBlocked: 0
 
     function logDev(text) {
         root.logDev('AutoTiler - ' + text);
@@ -171,14 +175,24 @@ QtObject {
 
     function printAutoTileId() {
         console.warn('MouseTiler: ###############################################################################################');
-        let currentMapping = getMappingForCurrentScreenDesktopAndActivity();
-        console.warn('MouseTiler: Auto-tiler id: ' + currentMapping.id);
+        console.warn('MouseTiler: Auto-tiler id: ' + getIdForCurrentScreenDesktopAndActivity());
         console.warn('MouseTiler: ###############################################################################################');
     }
 
     function autoTileWindowOnStart(window) {
         if (isValidAutoTileWindow(window)) {
             let currentMapping = getMappingForWindow(window);
+
+            if (autoTilingBlocked > 0) {
+                if (autoTilingBlocked == 3) { // Next window only
+                    autoTilingBlocked = 0;
+                }
+                if (currentMapping.autoTileByDefault) {
+                    window.mt_autoRestore = 128;
+                }
+                return;
+            }
+
             if (currentMapping.autoTileByDefault || ((window.mt_autoRestore & 256) == 256)) {
                 if ((window.mt_autoRestore & 128) != 128) {
                     if (window.mt_auto == undefined) {
@@ -246,6 +260,14 @@ QtObject {
         return mapping;
     }
 
+    function getIdForCurrentScreenDesktopAndActivity() {
+        return getMappingForCurrentScreenDesktopAndActivity().id;
+    }
+
+    function isCurrentScreenDesktopAndActivityAutoTiledByDefault() {
+        return configAutoTileIds.includes(getIdForCurrentScreenDesktopAndActivity());
+    }
+
     function updateAutoTilersInPopupTiler() {
         logAutoTiler('updateAutoTilersInPopupTiler 1');
         let currentScreenMapping = getMappingForCurrentScreenDesktopAndActivity();
@@ -269,33 +291,33 @@ QtObject {
             if (currentScreenAutoTilerIndex == -1) {
                 if (currentLayoutMapping.all) {
                     popupGridAllLayouts[currentLayoutMapping.index].tiles = [{x: 0, y: 0, w: 100, h: 100, t: "START<br>AUTO TILING", hint: "Start using Auto Tiler \"<b>" + autoLayoutConfigs[currentLayoutMapping.autoTilerIndex].name + "</b>\""}];
-                    popupGridAllLayouts[currentLayoutMapping.index].activeAutoTiler = false;
+                    popupGridAllLayouts[currentLayoutMapping.index].showDropHint = false;
                 } else {
                     popupGridLayouts[currentLayoutMapping.index].tiles = [{x: 0, y: 0, w: 100, h: 100, t: "START<br>AUTO TILING", hint: "Start using Auto Tiler \"<b>" + autoLayoutConfigs[currentLayoutMapping.autoTilerIndex].name + "</b>\""}];
-                    popupGridLayouts[currentLayoutMapping.index].activeAutoTiler = false;
+                    popupGridLayouts[currentLayoutMapping.index].showDropHint = false;
                 }
             } else if (currentLayoutMapping.autoTilerIndex == currentScreenAutoTilerIndex) {
                 logAutoTiler('updateAutoTilersInPopupTiler 2.2');
                 if (currentLayoutMapping.all) {
                     popupGridAllLayouts[currentLayoutMapping.index].tiles = autoLayouts[currentLayoutMapping.autoTilerIndex][currentScreenLayoutIndex].tiles;
                     popupGridAllLayouts[currentLayoutMapping.index].clip = autoLayoutConfigs[currentLayoutMapping.autoTilerIndex].clip;
-                    popupGridAllLayouts[currentLayoutMapping.index].activeAutoTiler = true;
+                    popupGridAllLayouts[currentLayoutMapping.index].showDropHint = true;
                 } else {
                     logAutoTiler('updateAutoTilersInPopupTiler 2.4 ' + JSON.stringify(autoLayouts[currentLayoutMapping.autoTilerIndex][currentScreenLayoutIndex]) + ' ' + currentLayoutMapping.index);
                     popupGridLayouts[currentLayoutMapping.index].tiles = autoLayouts[currentLayoutMapping.autoTilerIndex][currentScreenLayoutIndex].tiles;
                     popupGridLayouts[currentLayoutMapping.index].clip = autoLayoutConfigs[currentLayoutMapping.autoTilerIndex].clip;
-                    popupGridLayouts[currentLayoutMapping.index].activeAutoTiler = true;
+                    popupGridLayouts[currentLayoutMapping.index].showDropHint = true;
                 }
             } else {
                 logAutoTiler('updateAutoTilersInPopupTiler 2.3');
                 if (currentLayoutMapping.all) {
                     // popupGridAllLayouts[currentLayoutMapping.index].tiles = autoLayouts[currentLayoutMapping.autoTilerIndex][Math.min(nextLayoutIndex, autoLayouts[currentLayoutMapping.autoTilerIndex].length - 1)].tiles;
                     popupGridAllLayouts[currentLayoutMapping.index].tiles = [{x: 0, y: 0, w: 100, h: 100, t: "SWITCH<br>AUTO TILER", hint: "Switch to Auto Tiler \"<b>" + autoLayoutConfigs[currentLayoutMapping.autoTilerIndex].name + "</b>\""}];
-                    popupGridAllLayouts[currentLayoutMapping.index].activeAutoTiler = false;
+                    popupGridAllLayouts[currentLayoutMapping.index].showDropHint = false;
                 } else {
                     // popupGridLayouts[currentLayoutMapping.index].tiles = autoLayouts[currentLayoutMapping.autoTilerIndex][Math.min(nextLayoutIndex, autoLayouts[currentLayoutMapping.autoTilerIndex].length - 1)].tiles;
                     popupGridLayouts[currentLayoutMapping.index].tiles = [{x: 0, y: 0, w: 100, h: 100, t: "SWITCH<br>AUTO TILER", hint: "Switch to Auto Tiler \"<b>" + autoLayoutConfigs[currentLayoutMapping.autoTilerIndex].name + "</b>\""}];
-                    popupGridLayouts[currentLayoutMapping.index].activeAutoTiler = false;
+                    popupGridLayouts[currentLayoutMapping.index].showDropHint = false;
                 }
             }
         }
@@ -1048,7 +1070,6 @@ QtObject {
         logAutoTiler('Window added: ' + window.caption);
 
         window.minimizedChanged.connect(windowMinimizedChanged);
-        window.maximizedAboutToChange.connect(windowMaximizedAboutToChange);
         window.maximizedChanged.connect(windowMaximizedChanged);
         window.transientChanged.connect(windowTransientChanged);
         window.modalChanged.connect(windowModalChanged);
@@ -1062,17 +1083,18 @@ QtObject {
         allConnections[window.internalId] = disconnectAll;
 
         function disconnectAll() {
-            window.minimizedChanged.disconnect(windowMinimizedChanged);
-            window.maximizedAboutToChange.disconnect(windowMaximizedAboutToChange);
-            window.maximizedChanged.disconnect(windowMaximizedChanged);
-            window.transientChanged.disconnect(windowTransientChanged);
-            window.modalChanged.disconnect(windowModalChanged);
-            window.outputChanged.disconnect(windowOutputChanged);
-            window.desktopsChanged.disconnect(windowDesktopsChanged);
-            window.activitiesChanged.disconnect(windowActivitiesChanged);
-            window.fullScreenChanged.disconnect(windowFullScreenChanged);
+            if (window) {
+                window.minimizedChanged.disconnect(windowMinimizedChanged);
+                window.maximizedChanged.disconnect(windowMaximizedChanged);
+                window.transientChanged.disconnect(windowTransientChanged);
+                window.modalChanged.disconnect(windowModalChanged);
+                window.outputChanged.disconnect(windowOutputChanged);
+                window.desktopsChanged.disconnect(windowDesktopsChanged);
+                window.activitiesChanged.disconnect(windowActivitiesChanged);
+                window.fullScreenChanged.disconnect(windowFullScreenChanged);
 
-            delete allConnections[window.internalId];
+                delete allConnections[window.internalId];
+            }
         }
 
         let now = Date.now();
@@ -1115,24 +1137,14 @@ QtObject {
             }
         }
 
-        function windowMaximizedAboutToChange(mode) {
-            logAutoTiler('Window maximized about to change: ' + window.caption + ' ' + JSON.stringify(mode));
-            // TODO: 0 disabled 3 enabled probably mask 1 & 2
-            if (mode != 0) {
-                if (window.mt_auto && configAutoTileMinimizedMaximized) {
-                    logAutoTiler('11111111111111111111111111111');
-                    window.mt_autoRestoreMinMax = true;
-                }
-                disableAutoTiling(window);
-            } else if (configAutoTileMinimizedMaximized && window.mt_autoRestoreMinMax) {
-                currentWindowUnMaximized = true;
-            }
-        }
-
         function windowMaximizedChanged() {
             if (currentWindowUnMaximized) {
                 logAutoTiler('22222222222222222222222222222');
-                toggleAutoTile(window);
+                if (root.currentlyMovedWindow == window) {
+                    window.mt_autoTileOnRestoreMinMax = true;
+                } else {
+                    toggleAutoTile(window);
+                }
                 delete window.mt_autoRestoreMinMax;
             }
             currentWindowUnMaximized = false;
@@ -1212,6 +1224,20 @@ QtObject {
         disableAutoTiling(window);
         if (allConnections[window.internalId]) {
             allConnections[window.internalId]();
+        }
+    }
+
+    function windowMaximizedAboutToChange(window, mode) {
+        logAutoTiler('Window maximized about to change: ' + window.caption + ' ' + JSON.stringify(mode));
+        // TODO: 0 disabled 3 enabled probably mask 1 & 2
+        if (mode != 0) {
+            if (window.mt_auto && configAutoTileMinimizedMaximized) {
+                logAutoTiler('11111111111111111111111111111');
+                window.mt_autoRestoreMinMax = true;
+            }
+            disableAutoTiling(window);
+        } else if (configAutoTileMinimizedMaximized && window.mt_autoRestoreMinMax) {
+            currentWindowUnMaximized = true;
         }
     }
 
@@ -1468,15 +1494,130 @@ QtObject {
         configMaxAutoTileDelay = KWin.readConfig("maxAutoTileDelay", 5);
         configMaxAutoTileDelaySessionStart = KWin.readConfig("maxAutoTileDelaySessionStart", 10);
         configAutoTileBlacklist = KWin.readConfig("autoTileBlacklist", defaultBlacklist).replace(/\s+/g, '').split(',');
-        configAutoTileIds = KWin.readConfig("autoTileIds", "").replace(/\s+/g, '').split(',');
+        configAutoTileToggleBehavior = KWin.readConfig("autoTileToggleBehavior", 0);
+        configAutoTileIds = KWin.readConfig("autoTileIds", "").replace(/\s+/g, '').split(',').filter((value) => Boolean(value));
+        configAutoTileIdsFromToolbar = JSON.parse(settings.autoTilingIds);
 
+        if (configAutoTileIdsFromToolbar.removed) {
+            for (let i = 0; i < configAutoTileIdsFromToolbar.removed.length; i++) {
+                let index = configAutoTileIds.indexOf(configAutoTileIdsFromToolbar.removed[i]);
+                if (index != -1) {
+                    configAutoTileIds.splice(index, 1);
+                } else {
+                    configAutoTileIdsFromToolbar.removed.splice(i, 1);
+                    i--;
+                }
+            }
+        }
+
+        if (configAutoTileIdsFromToolbar.added) {
+            for (let i = 0; i < configAutoTileIdsFromToolbar.added.length; i++) {
+                if (!configAutoTileIds.includes(configAutoTileIdsFromToolbar.added[i])) {
+                    configAutoTileIds.push(configAutoTileIdsFromToolbar.added[i]);
+                }
+            }
+        }
+
+        settings.autoTilingIds = JSON.stringify(configAutoTileIdsFromToolbar);
+
+        initAutoTilingBlocked();
         initAutoTilerLayout(1);
         initAutoTilerLayout(2);
         initAutoTilerLayout(3);
     }
 
+    function toggleAutoTilingNewWindowsForCurrent() {
+        let mapping = getMappingForCurrentScreenDesktopAndActivity();
+        let id = mapping.id;
+        let index = configAutoTileIds.indexOf(id);
+        if (index != -1) {
+            configAutoTileIds.splice(index, 1);
+            if (configAutoTileIdsFromToolbar.added) {
+                let indexAdded = configAutoTileIdsFromToolbar.added.indexOf(id);
+                if (indexAdded != -1) {
+                    configAutoTileIdsFromToolbar.added.splice(indexAdded, 1);
+                }
+            }
+            if (!configAutoTileIdsFromToolbar.removed) {
+                configAutoTileIdsFromToolbar.removed = [];
+            }
+            configAutoTileIdsFromToolbar.removed.push(id);
+        } else {
+            configAutoTileIds.push(id);
+            if (!configAutoTileIdsFromToolbar.added) {
+                configAutoTileIdsFromToolbar.added = [];
+            }
+            configAutoTileIdsFromToolbar.added.push(id);
+            if (configAutoTileIdsFromToolbar.removed) {
+                let indexRemoved = configAutoTileIdsFromToolbar.removed.indexOf(id);
+                if (indexRemoved != -1) {
+                    configAutoTileIdsFromToolbar.removed.splice(indexRemoved, 1);
+                }
+            }
+        }
+
+        mapping.autoTileByDefault = configAutoTileNewWindows || configAutoTileIds.includes(id);
+
+        settings.autoTilingIds = JSON.stringify(configAutoTileIdsFromToolbar);
+    }
+
+    function initAutoTilingBlocked() {
+        switch (configAutoTileToggleBehavior) {
+            case 0: // Block auto-tiling until re-enabled (resets on new session/reboot)
+                autoTilingBlocked = 0;
+                break;
+            case 1: // Block auto-tiling until re-enabled (will not reset until manually toggled)
+                autoTilingBlocked = settings.autoTilingBlockedCrossSession ? 2 : 0;
+                break;
+            case 2: // Block auto-tiling of next window
+                autoTilingBlocked = 0;
+                break;
+            case 3: // Toggle through all above options
+                autoTilingBlocked = settings.autoTilingBlockedMode;
+                break;
+        }
+    }
+
+    function toggleAutoTilingBlocked() {
+        switch (configAutoTileToggleBehavior) {
+            case 0: // Block auto-tiling until re-enabled (resets on new session/reboot)
+                autoTilingBlocked = autoTilingBlocked == 0 ? 1 : 0;
+                break;
+            case 1: // Block auto-tiling until re-enabled (will not reset until manually toggled)
+                autoTilingBlocked = autoTilingBlocked == 0 ? 2 : 0;
+                settings.autoTilingBlockedCrossSession = autoTilingBlocked == 2;
+                break;
+            case 2: // Block auto-tiling of next window
+                autoTilingBlocked = autoTilingBlocked == 0 ? 3 : 0;
+                break;
+            case 3: // Toggle through all above options
+                autoTilingBlocked++;
+                if (autoTilingBlocked > 3) {
+                    autoTilingBlocked = 0;
+                }
+                settings.autoTilingBlockedCrossSession = autoTilingBlocked == 2;
+                settings.autoTilingBlockedMode = autoTilingBlocked == 2 ? 2 : 0;
+                break;
+        }
+
+        switch(autoTilingBlocked) {
+            case 0: // Auto-tiling enabled
+                onScreenDisplay.show('Auto-tiling allowed', 'emblem-default');
+                break;
+            case 1: // Auto-tiling blocked until re-enabled (resets on new session/reboot)
+                onScreenDisplay.show('Auto-tiling blocked (this session)', 'emblem-readonly');
+                break;
+            case 2: // Auto-tiling blocked until re-enabled (will not reset until manually toggled)
+                onScreenDisplay.show('Auto-tiling blocked (cross-session)', 'emblem-readonly');
+                break;
+            case 3: // Auto-tiling blocked next window only
+                onScreenDisplay.show('Auto-tiling of next window blocked', 'emblem-unreadable');
+                break;
+        }
+    }
+
     function initAutoTilerLayout(humanReadableIndex) {
-        const defaultModes = [8, 1, 12];
+        const defaultModes = [8, 20, 12];
 
         let mode = KWin.readConfig('autoTilerMode' + humanReadableIndex, defaultModes[humanReadableIndex - 1]);
         let name = 'Default';
@@ -1617,7 +1758,7 @@ QtObject {
 0:12,0,76,100+1:88,0,76,100
 -1:-64,0,76,100+0:12,0,76,100+1:88,0,76,100
 -1:-64,0,76,100+0:12,0,76,100+1:88,0,76,100+2:152,0,76,100
--2:-140,0,76+-1:-64,0,76,100+0:12,0,76,100+1:88,0,76,100+2:164,0,76,100`;
+-2:-140,0,76,100+-1:-64,0,76,100+0:12,0,76,100+1:88,0,76,100+2:164,0,76,100`;
                 case 18:
                     name = '50% + 50% CAROUSEL';
                     return `{"carousel":true,"focusAction":5}
@@ -1625,6 +1766,19 @@ QtObject {
 0:0,0,50,100+1:50,0,50,100
 -1:-50,0,50,100+0:0,0,50,100+1:50,0,50,100
 -1:-50,0,50,100+0:0,0,50,100+1:50,0,50,100+2:100,0,50,100`;
+                case 19:
+                    name = '3 COLUMNS';
+                    return `0:0,0,100,100
+0:0,0,50,100+1:50,0,50,100
+2:0,0,33,100+0:33,0,34,100+1:67,0,33,100`;
+                case 20:
+                    name = 'SPIRAL 6';
+                    return `0:0,0,100,100
+0:0,0,50,100+1:50,0,50,100
+2:0,0,33,100+0:33,0,34,100+1:67,0,33,100
+3:0,0,33,50+2:0,50,33,50+0:33,0,34,100+1:67,0,33,100
+4:0,0,33,50+3:0,50,33,50+0:33,0,34,100+1:67,0,33,50+2:67,50,33,50
+5:0,0,33,50+4:0,50,33,50+0:33,0,34,50+3:33,50,34,50+1:67,0,33,50+2:67,50,33,50`;
             }
         }
 

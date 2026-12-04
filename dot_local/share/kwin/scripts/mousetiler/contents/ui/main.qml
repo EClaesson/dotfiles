@@ -41,7 +41,7 @@ Item {
     property bool virtualDesktopVisibile: false
     property bool moveToVirtualDesktopOnDrop: false
     property bool moveToVirtualDesktopOnTile: false
-    property var positionAtMoveStart: ({x: 0, y: 0})
+    property var positionAtMoveStart: ({x: 0, y: 0, maximized: false})
     property var virtualDesktopAtMoveStart: Workspace.currentDesktop
     property var virtualDesktopIndexAtMoveStart: Workspace.desktops.indexOf(Workspace.currentDesktop)
     property var virtualDesktopChangedSinceMoveStart: false
@@ -50,8 +50,11 @@ Item {
     property list<var> popupGridLayouts: ([])
     property list<var> popupGridAllLayouts: ([])
     property bool autoTilerEdgeScroll: false
+    property var customLayouts: ({})
 
     property list<var> allConnections: ([])
+
+    property alias systemSettings: settings
 
     function log(string) {
         if (!debugLogs) return;
@@ -139,7 +142,17 @@ SPECIAL_CLOSE
 SPECIAL_AUTO_TILER_TOGGLE
 SPECIAL_AUTO_TILER_1
 SPECIAL_AUTO_TILER_2
-SPECIAL_AUTO_TILER_3`;
+SPECIAL_AUTO_TILER_3
+SPECIAL_FIT
+SPECIAL_CUSTOM_1
+SPECIAL_CUSTOM_2
+SPECIAL_CUSTOM_3
+SPECIAL_CUSTOM_4
+SPECIAL_CUSTOM_5
+SPECIAL_CUSTOM_6
+SPECIAL_CUSTOM_7
+SPECIAL_CUSTOM_8
+SPECIAL_CUSTOM_9`;
         const defaultOverlayLayout = '4x2';
         const defaultPopupLayouts = `1x1
 2x1
@@ -150,9 +163,26 @@ SPECIAL_SPLIT_HORIZONTAL;Horizontal Split
 2x2
 SPECIAL_FILL;Fill
 4x2
+SPECIAL_CUSTOM_1
+SPECIAL_CUSTOM_2
+SPECIAL_CUSTOM_3
 SPECIAL_AUTO_TILER_1
 SPECIAL_AUTO_TILER_2
 SPECIAL_AUTO_TILER_3`;
+        const defaultToolBarItems = `CANCEL_MOVE
+TOGGLE_SUGGESTIONS
+TOGGLE_CENTER_IN_TILE
+TOGGLE_SHOW_ALL
+HIDE_TILER
+TOGGLE_AUTO_TILE_DESKTOP
+CLOSE_WINDOW
+TOGGLE_KEEP_ABOVE
+TOGGLE_KEEP_BELOW
+MAXIMIZE
+TRUE_MAXIMIZE
+MINIMIZE_OTHER
+MINIMIZE_OBSTRUCTED
+CUSTOM_LAYOUT_MODE`;
 
         useAutoTilerPreview = KWin.readConfig("debugDesignAuto", false);
 
@@ -183,7 +213,7 @@ SPECIAL_AUTO_TILER_3`;
             overlayPollingRate: KWin.readConfig("overlayPollingRate", 100),
             rememberAllLayouts: KWin.readConfig("rememberAllLayouts", false),
             showTargetTileHint: KWin.readConfig("showTargetTileHint", true),
-            showTextHint: KWin.readConfig("showTextHint", true),
+            showTextHint: KWin.readConfig("showTextHintv2", true),
             gridTilerOpacity: Math.min(1, Math.max(0, (KWin.readConfig("gridTilerOpacity", 100) / 100))),
             popupGridAt: KWin.readConfig("popupGridAt", 0),
             horizontalAlignment: KWin.readConfig("horizontalAlignment", 1),
@@ -219,10 +249,15 @@ SPECIAL_AUTO_TILER_3`;
             showPositionHint: KWin.readConfig("showPositionHint", false),
             showPositionHintInPixels: KWin.readConfig("positionHintFormat", 0) == 0,
             showSizeHint: KWin.readConfig("showSizeHint", false),
-            showSizeHintInPixels: KWin.readConfig("sizeHintFormat", 0) == 0
+            showSizeHintInPixels: KWin.readConfig("sizeHintFormat", 0) == 0,
+            toolBarEnabled: KWin.readConfig("toolBarEnabled", true),
+            toolBarPosition: KWin.readConfig("toolBarPosition", 3),
+            toolBarHoverTime: KWin.readConfig("toolBarHoverTime", 1000),
+            toolBarItems: KWin.readConfig("toolBarItems", defaultToolBarItems)
 
             // live settings
         };
+
         config.tileMarginLeftTop = Math.floor(config.tileMargin / 2);
         config.tileMarginRightBottom = Math.ceil(config.tileMargin / 2);
         config.rememberCenterInTile = config.centerInTileMode == 1 || config.centerInTileMode == 3;
@@ -234,12 +269,102 @@ SPECIAL_AUTO_TILER_3`;
         setDefaultMoveToVirtualDesktop();
         updateVirtualDesktops();
 
+        customLayouts = JSON.parse(settings.allCustomLayouts);
+
+        for (let i = 1; i <= 9; i++) {
+            updateCustomLayout(i);
+        }
+
         autoTiler.loadAutoTilerConfig();
         autoTiler.updateLayoutMapping();
         autoTiler.initAll();
         windowSuggestions.init();
 
         setDefaultSuggestionsVisibility();
+    }
+
+    function updateCustomLayout(id) {
+        if (id < 1 || id > 9) return;
+        let index = id - 1;
+        let name = 'SPECIAL_CUSTOM_' + id;
+        let tiles = [];
+        let showDropHint = false;
+
+        if (!customLayouts['custom' + id]) {
+            tiles.push({x: 0, y: 0, w: 100, h: 100, t: "CUSTOM<br>" + id, hint: "<b>Drop:</b> Save current desktop layout as custom layout<br>Press <b>Meta+Ctrl+Alt+" + id + "</b> to save or update the custom layout<br>Saving an empty layout clears the custom layout"});
+            showDropHint = false;
+        } else {
+            tiles = [...customLayouts['custom' + id]];
+            showDropHint = true;
+        }
+
+        for (let i = 0; i < popupGridLayouts.length; i++) {
+            if (popupGridLayouts[i].special == name) {
+                popupGridLayouts[i].tiles = tiles;
+                popupGridLayouts[i].showDropHint = showDropHint;
+            }
+        }
+
+        for (let i = 0; i < popupGridAllLayouts.length; i++) {
+            if (popupGridAllLayouts[i].special == name) {
+                popupGridAllLayouts[i].tiles = tiles;
+                popupGridAllLayouts[i].showDropHint = showDropHint;
+            }
+        }
+    }
+
+    function saveCustomLayout(id) {
+        if (id < 1 || id > 9) return;
+        let index = id - 1;
+        let name = 'SPECIAL_CUSTOM_' + id;
+
+        let screenGeometry = Workspace.activeScreen.geometry;
+        let fullScreenArea = Workspace.clientArea(KWin.FullScreenArea, Workspace.activeScreen, Workspace.currentDesktop);
+        let freeAreas = [fullScreenArea];
+        let validWindowGeometries = [];
+
+        const windows = Workspace.stackingOrder;
+        for (var i = windows.length - 1; i >= 0; i--) {
+            let window = windows[i];
+            if (isValidWindow(window) && !window.minimized && (window.onAllDesktops || window.desktops.includes(Workspace.currentDesktop)) && (window.activities.length == 0 || window.activities.includes(Workspace.currentActivity))) {
+                let area = Qt.rect(window.frameGeometry.x, window.frameGeometry.y, window.frameGeometry.width, window.frameGeometry.height);
+                for (let j = 0; j < freeAreas.length; j++) {
+                    if (geometryOverlaps(freeAreas[j], area)) {
+                        let convertedPosition = window.output.mapFromGlobal(window.pos);
+                        validWindowGeometries.unshift(Qt.rect(convertedPosition.x, convertedPosition.y, area.width, area.height));
+                        removeUsedAreas(freeAreas, area);
+                        removeOverlappingSmallerAreas(freeAreas);
+                    }
+                }
+            }
+        }
+
+        log('Got valid geometries: ' + JSON.stringify(validWindowGeometries));
+
+        if (validWindowGeometries.length == 0) {
+            delete customLayouts['custom' + id];
+            onScreenDisplay.show('Custom Layout ' + id + ' removed', 'emblem-unreadable');
+        } else if (settings.customLayoutsSaveAsPercentages) {
+            let screenWidth = fullScreenArea.width;
+            let screenHeight = fullScreenArea.height;
+            customLayouts['custom' + id] = [];
+            for (var i = 0; i < validWindowGeometries.length; i++) {
+                customLayouts['custom' + id].push({x: 100 * validWindowGeometries[i].x / screenWidth, y: 100 * validWindowGeometries[i].y / screenHeight, w: 100 * validWindowGeometries[i].width / screenWidth, h: 100 * validWindowGeometries[i].height / screenHeight});
+            }
+            onScreenDisplay.show('Custom Layout ' + id + ' updated', 'emblem-default');
+        } else {
+            customLayouts['custom' + id] = [];
+            for (var i = 0; i < validWindowGeometries.length; i++) {
+                customLayouts['custom' + id].push({pxX: validWindowGeometries[i].x, pxY: validWindowGeometries[i].y, pxW: validWindowGeometries[i].width, pxH: validWindowGeometries[i].height});
+            }
+            onScreenDisplay.show('Custom Layout ' + id + ' updated', 'emblem-default');
+        }
+
+        log('Custom layouts: ' + JSON.stringify(customLayouts));
+
+        settings.allCustomLayouts = JSON.stringify(customLayouts);
+
+        updateCustomLayout(id);
     }
 
     function setDefaultSuggestionsVisibility() {
@@ -494,6 +619,42 @@ SPECIAL_AUTO_TILER_3`;
                                         layout.special = 'SPECIAL_CLOSE';
                                         isValid = true;
                                         break;
+                                    case 'SPECIAL_CUSTOM_1':
+                                        layout.special = 'SPECIAL_CUSTOM_1';
+                                        isValid = true;
+                                        break;
+                                    case 'SPECIAL_CUSTOM_2':
+                                        layout.special = 'SPECIAL_CUSTOM_2';
+                                        isValid = true;
+                                        break;
+                                    case 'SPECIAL_CUSTOM_3':
+                                        layout.special = 'SPECIAL_CUSTOM_3';
+                                        isValid = true;
+                                        break;
+                                    case 'SPECIAL_CUSTOM_4':
+                                        layout.special = 'SPECIAL_CUSTOM_4';
+                                        isValid = true;
+                                        break;
+                                    case 'SPECIAL_CUSTOM_5':
+                                        layout.special = 'SPECIAL_CUSTOM_5';
+                                        isValid = true;
+                                        break;
+                                    case 'SPECIAL_CUSTOM_6':
+                                        layout.special = 'SPECIAL_CUSTOM_6';
+                                        isValid = true;
+                                        break;
+                                    case 'SPECIAL_CUSTOM_7':
+                                        layout.special = 'SPECIAL_CUSTOM_7';
+                                        isValid = true;
+                                        break;
+                                    case 'SPECIAL_CUSTOM_8':
+                                        layout.special = 'SPECIAL_CUSTOM_8';
+                                        isValid = true;
+                                        break;
+                                    case 'SPECIAL_CUSTOM_9':
+                                        layout.special = 'SPECIAL_CUSTOM_9';
+                                        isValid = true;
+                                        break;
                                     case 'SPECIAL_AUTO_TILER_TOGGLE':
                                         layout.tiles.push({x: 0, y: 0, w: 100, h: 100, t: 'TOGGLE<br>AUTO TILE', hint: 'Toggle auto tile'});
                                         layout.special = 'SPECIAL_AUTO_TILER_TOGGLE';
@@ -509,6 +670,11 @@ SPECIAL_AUTO_TILER_3`;
                                         break;
                                     case 'SPECIAL_AUTO_TILER_3':
                                         layout.special = 'SPECIAL_AUTO_TILER_3';
+                                        isValid = true;
+                                        break;
+                                    case 'SPECIAL_FIT':
+                                        layout.tiles.push({x: 0, y: 0, w: 100, h: 100, t: '<br>FIT<br>⇱⇲', hint: 'Expand or shrink current window to fit surrounding empty space<br>The window will remain in same general location without overlapping other windows'});
+                                        layout.special = 'SPECIAL_FIT';
                                         isValid = true;
                                         break;
                                 }
@@ -748,17 +914,31 @@ SPECIAL_AUTO_TILER_3`;
         client.interactiveMoveResizeStarted.connect(onInteractiveMoveResizeStarted);
         client.interactiveMoveResizeStepped.connect(onInteractiveMoveResizeStepped);
         client.interactiveMoveResizeFinished.connect(onInteractiveMoveResizeFinished);
+        client.maximizedAboutToChange.connect(onWindowMaximizedAboutToChange);
 
         allConnections.push(disconnectAll);
 
         function disconnectAll() {
-            client.closed.disconnect(onClosed);
-            client.interactiveMoveResizeStarted.disconnect(onInteractiveMoveResizeStarted);
-            client.interactiveMoveResizeStepped.disconnect(onInteractiveMoveResizeStepped);
-            client.interactiveMoveResizeFinished.disconnect(onInteractiveMoveResizeFinished);
-            let indexOf = allConnections.indexOf(disconnectAll);
-            if (indexOf != -1) {
-                allConnections.splice(indexOf, 1);
+            if (client) {
+                if (client.closed) {
+                    client.closed.disconnect(onClosed);
+                }
+                if (client.interactiveMoveResizeStarted) {
+                    client.interactiveMoveResizeStarted.disconnect(onInteractiveMoveResizeStarted);
+                }
+                if (client.interactiveMoveResizeStepped) {
+                    client.interactiveMoveResizeStepped.disconnect(onInteractiveMoveResizeStepped);
+                }
+                if (client.interactiveMoveResizeFinished) {
+                    client.interactiveMoveResizeFinished.disconnect(onInteractiveMoveResizeFinished);
+                }
+                if (client.maximizedAboutToChange) {
+                    client.maximizedAboutToChange.disconnect(onWindowMaximizedAboutToChange);
+                }
+                let indexOf = allConnections.indexOf(disconnectAll);
+                if (indexOf != -1) {
+                    allConnections.splice(indexOf, 1);
+                }
             }
         }
 
@@ -789,6 +969,19 @@ SPECIAL_AUTO_TILER_3`;
             }
         }
 
+        function onWindowMaximizedAboutToChange(mode) {
+            if (mode == 3) {
+                if (!client.positionBeforeMaximize || !client.positionBeforeMaximize.valid) {
+                    client.positionBeforeMaximize = {x: client.x, y: client.y, valid: true};
+                }
+            } else {
+                if (client.positionBeforeMaximize) {
+                    client.positionBeforeMaximize.valid = false;
+                }
+            }
+            autoTiler.windowMaximizedAboutToChange(client, mode);
+        }
+
         function onClosed() {
             if (currentlyMovedWindow == client) {
                 doCleanup();
@@ -805,11 +998,11 @@ SPECIAL_AUTO_TILER_3`;
                 if (!useMouseCursor) {
                     windowCursor = Qt.point(client.x + client.width / 2, client.y);
                 }
+                positionAtMoveStart = {x: client.x, y: client.y, maximized: client.maximizeMode == 3};
                 if ((config.restoreSize || autoTiler.configAutoTileRestoreSize && client.mt_auto) && client.mt_originalSize) {
                     client.frameGeometry = Qt.rect(getCursorPosition().x, client.frameGeometry.y, client.mt_originalSize.width, client.mt_originalSize.height);
                     delete client.mt_originalSize;
                 }
-                positionAtMoveStart = {x: client.x, y: client.y};
                 virtualDesktopAtMoveStart = Workspace.currentDesktop;
                 virtualDesktopIndexAtMoveStart = Workspace.desktops.indexOf(virtualDesktopAtMoveStart);
                 virtualDesktopChangedSinceMoveStart = false;
@@ -854,6 +1047,7 @@ SPECIAL_AUTO_TILER_3`;
                 if (moved) {
                     let moveHandledByAutoTiler = false;
                     var activeVirtualDesktopIndex = currentTiler.getActiveVirtualDesktopIndex();
+                    var activeToolBarItemId = currentTiler.getActiveToolBarItemId();
                     if (activeVirtualDesktopIndex != -1) {
                         let desktop;
                         if (activeVirtualDesktopIndex == virtualDesktopIndexAtMoveStart && config.virtualDesktopDropAction == 0 && client.mt_auto) {
@@ -889,6 +1083,120 @@ SPECIAL_AUTO_TILER_3`;
                         }
 
                         setCurrentVirtualDesktop();
+                    } else if (activeToolBarItemId != -1) {
+                        switch (activeToolBarItemId) {
+                            case 'CENTER':
+                                let clientArea = Workspace.clientArea(KWin.FullScreenArea, Workspace.activeScreen, Workspace.currentDesktop);
+                                client.frameGeometry = Qt.rect(clientArea.x + ((clientArea.width - client.width) / 2), clientArea.y + ((clientArea.height - client.height) / 2), client.width, client.height);
+                                break;
+                            case 'SHOWALL':
+                                client.frameGeometry = Qt.rect(positionAtMoveStart.x, positionAtMoveStart.y, client.width, client.height);
+                                break;
+                            case 'HIDE':
+                                client.frameGeometry = Qt.rect(positionAtMoveStart.x, positionAtMoveStart.y, client.width, client.height);
+                                break;
+                            case 'AUTO':
+                                autoTiler.toggleAutoTilingNewWindowsForCurrent();
+                                break;
+                            case 'CANCEL':
+                                if (client.mt_auto) {
+                                    moveHandledByAutoTiler = true;
+                                    autoTiler.cancelMove(client);
+                                } else {
+                                    client.frameGeometry = Qt.rect(positionAtMoveStart.x, positionAtMoveStart.y, client.width, client.height);
+                                    if (positionAtMoveStart.maximized) {
+                                        if (client.positionBeforeMaximize) {
+                                            client.positionBeforeMaximize.valid = true;
+                                        }
+                                        client.setMaximize(true, true);
+                                    }
+                                }
+                                break;
+                            case 'CLOSE':
+                                client.frameGeometry = Qt.rect(positionAtMoveStart.x, positionAtMoveStart.y, client.width, client.height);
+                                Workspace.activeWindow = client;
+                                Workspace.slotWindowClose();
+                                break;
+                            case 'ABOVE':
+                                client.frameGeometry = Qt.rect(positionAtMoveStart.x, positionAtMoveStart.y, client.width, client.height);
+                                client.keepAbove = !client.keepAbove;
+                                if (positionAtMoveStart.maximized) {
+                                    if (client.positionBeforeMaximize) {
+                                        client.positionBeforeMaximize.valid = true;
+                                    }
+                                    client.setMaximize(true, true);
+                                }
+                                break;
+                            case 'BELOW':
+                                client.frameGeometry = Qt.rect(positionAtMoveStart.x, positionAtMoveStart.y, client.width, client.height);
+                                client.keepBelow = !client.keepBelow;
+                                if (positionAtMoveStart.maximized) {
+                                    if (client.positionBeforeMaximize) {
+                                        client.positionBeforeMaximize.valid = true;
+                                    }
+                                    client.setMaximize(true, true);
+                                }
+                                break;
+                            case 'MAXIMIZE':
+                                if (positionAtMoveStart.maximized) {
+                                    client.setMaximize(false, false);
+                                    if (client.mt_autoTileOnRestoreMinMax) {
+                                        autoTiler.toggleAutoTile(client);
+                                        moveHandledByAutoTiler = true;
+                                    } else {
+                                        if (client.positionBeforeMaximize) {
+                                            client.frameGeometry = Qt.rect(client.positionBeforeMaximize.x, client.positionBeforeMaximize.y, client.width, client.height);
+                                        }
+                                    }
+                                } else {
+                                    client.positionBeforeMaximize = {x: positionAtMoveStart.x, y: positionAtMoveStart.y, valid: true};
+                                    client.frameGeometry = Qt.rect(positionAtMoveStart.x, positionAtMoveStart.y, client.width, client.height);
+                                    client.setMaximize(true, true);
+                                }
+                                break;
+                            case 'TRUEMAX':
+                                if (positionAtMoveStart.maximized && client.noBorder) {
+                                    client.noBorder = false;
+                                    client.setMaximize(false, false);
+                                    if (client.mt_autoTileOnRestoreMinMax) {
+                                        autoTiler.toggleAutoTile(client);
+                                        moveHandledByAutoTiler = true;
+                                    } else {
+                                        if (client.positionBeforeMaximize) {
+                                            client.frameGeometry = Qt.rect(client.positionBeforeMaximize.x, client.positionBeforeMaximize.y, client.width, client.height);
+                                        }
+                                    }
+                                } else {
+                                    client.positionBeforeMaximize = {x: positionAtMoveStart.x, y: positionAtMoveStart.y, valid: true};
+                                    client.frameGeometry = Qt.rect(positionAtMoveStart.x, positionAtMoveStart.y, client.width, client.height);
+                                    client.noBorder = true;
+                                    client.setMaximize(true, true);
+                                }
+                                break;
+                            case 'MINOTHER':
+                                client.frameGeometry = Qt.rect(positionAtMoveStart.x, positionAtMoveStart.y, client.width, client.height);
+                                if (positionAtMoveStart.maximized) {
+                                    if (client.positionBeforeMaximize) {
+                                        client.positionBeforeMaximize.valid = true;
+                                    }
+                                    client.setMaximize(true, true);
+                                }
+                                minimizeOther(client);
+                                break;
+                            case 'MINOBSTRUCTED':
+                                client.frameGeometry = Qt.rect(positionAtMoveStart.x, positionAtMoveStart.y, client.width, client.height);
+                                if (positionAtMoveStart.maximized) {
+                                    if (client.positionBeforeMaximize) {
+                                        client.positionBeforeMaximize.valid = true;
+                                    }
+                                    client.setMaximize(true, true);
+                                }
+                                minimizeObstructed();
+                                break;
+                            case 'CUSTOMLAYOUT':
+                                client.frameGeometry = Qt.rect(positionAtMoveStart.x, positionAtMoveStart.y, client.width, client.height);
+                                break;
+                        }
                     } else {
                         var geometry = currentTiler.getGeometry();
                         if (geometry != null) {
@@ -897,8 +1205,8 @@ SPECIAL_AUTO_TILER_3`;
                             switch (geometry.special) {
                                 case 'SPECIAL_FILL':
                                     geometry = getFillGeometry(client, geometry.specialMode == 0);
-                                    addMargins(geometry, true, true, true, true);
                                     if (geometry != null) {
+                                        addMargins(geometry, true, true, true, true);
                                         moveAndResizeWindow(client, geometry);
                                     }
                                     break;
@@ -938,6 +1246,32 @@ SPECIAL_AUTO_TILER_3`;
                                     Workspace.activeWindow = client;
                                     Workspace.slotWindowClose();
                                     break;
+                                case 'SPECIAL_CUSTOM_1':
+                                case 'SPECIAL_CUSTOM_2':
+                                case 'SPECIAL_CUSTOM_3':
+                                case 'SPECIAL_CUSTOM_4':
+                                case 'SPECIAL_CUSTOM_5':
+                                case 'SPECIAL_CUSTOM_6':
+                                case 'SPECIAL_CUSTOM_7':
+                                case 'SPECIAL_CUSTOM_8':
+                                case 'SPECIAL_CUSTOM_9':
+                                    let customLayoutId = parseInt(geometry.special.replace('SPECIAL_CUSTOM_', ''));
+                                    if (customLayoutId > 0) {
+                                        if (client.mt_auto) {
+                                            moveHandledByAutoTiler = true;
+                                            autoTiler.cancelMove(client);
+                                        } else {
+                                            client.frameGeometry = Qt.rect(positionAtMoveStart.x, positionAtMoveStart.y, client.width, client.height);
+                                            if (positionAtMoveStart.maximized) {
+                                                if (client.positionBeforeMaximize) {
+                                                    client.positionBeforeMaximize.valid = true;
+                                                }
+                                                client.setMaximize(true, true);
+                                            }
+                                        }
+                                        saveCustomLayout(customLayoutId);
+                                    }
+                                    break;
                                 case 'SPECIAL_AUTO_TILER_TOGGLE':
                                     autoTiler.toggleAutoTile(client);
                                     moveHandledByAutoTiler = true;
@@ -953,6 +1287,15 @@ SPECIAL_AUTO_TILER_3`;
                                 case 'SPECIAL_AUTO_TILER_3':
                                     autoTiler.windowDropped(client, geometry.specialMode, 2);
                                     moveHandledByAutoTiler = true;
+                                    break;
+                                case 'SPECIAL_FIT':
+                                    geometry = getFitGeometry(client);
+                                    if (geometry != null) {
+                                        if (!geometry.noMargins) {
+                                            addMargins(geometry, true, true, true, true);
+                                        }
+                                        moveAndResizeWindow(client, geometry);
+                                    }
                                     break;
                                 default:
                                     addMargins(geometry, true, true, true, true);
@@ -977,7 +1320,43 @@ SPECIAL_AUTO_TILER_3`;
             } else if (moved) {
                 autoTiler.windowMoved(client);
             }
+            delete client.mt_autoTileOnRestoreMinMax;
             doCleanup();
+        }
+    }
+
+    function minimizeOther(client) {
+        const windows = Workspace.stackingOrder;
+        for (var i = 0; i < windows.length; i++) {
+            let window = windows[i];
+            if (client.internalId != window.internalId && isValidWindow(window) && !window.minimized && (window.onAllDesktops || window.desktops.includes(Workspace.currentDesktop)) && (window.activities.length == 0 || window.activities.includes(Workspace.currentActivity))) {
+                window.minimized = true;
+            }
+        }
+    }
+
+    function minimizeObstructed() {
+        const windows = Workspace.stackingOrder;
+        let validWindowGeometries = [];
+        let maximizedWindowFound = positionAtMoveStart.maximized;
+        for (var i = windows.length - 1; i >= 0; i--) {
+            let window = windows[i];
+            if (isValidWindow(window) && !window.minimized && (window.onAllDesktops || window.desktops.includes(Workspace.currentDesktop)) && (window.activities.length == 0 || window.activities.includes(Workspace.currentActivity))) {
+                let windowGeometry = Qt.rect(window.x, window.y, window.width, window.height);
+                let obstructed = false;
+                for (var v = 0; !obstructed && v < validWindowGeometries.length; v++) {
+                    if (maximizedWindowFound || geometryOverlaps(validWindowGeometries[v], windowGeometry)) {
+                        obstructed = true;
+                        window.minimized = true;
+                    }
+                }
+                if (!obstructed) {
+                    validWindowGeometries.push(windowGeometry);
+                    if (window.maximizeMode == 3) {
+                        maximizedWindowFound = true;
+                    }
+                }
+            }
         }
     }
 
@@ -1044,6 +1423,90 @@ SPECIAL_AUTO_TILER_3`;
 
             return leftOrTop ? geometryFirst : geometrySecond;
         }
+    }
+
+    function getFitGeometry(client) {
+        // Abort if client is fully inside another window (including same size)
+        // Make sure current window is overlapping new area
+
+        let screenGeometry = Workspace.activeScreen.geometry;
+        let freeAreas = [Workspace.clientArea(KWin.FullScreenArea, Workspace.activeScreen, Workspace.currentDesktop)];
+        let originalWindow = Qt.rect(positionAtMoveStart.x, positionAtMoveStart.y, client.width, client.height);
+
+        const windows = Workspace.stackingOrder;
+        for (var i = 0; i < windows.length; i++) {
+            let window = windows[i];
+            if (client.internalId != window.internalId && isValidWindow(window) && !window.minimized && (window.onAllDesktops || window.desktops.includes(Workspace.currentDesktop)) && (window.activities.length == 0 || window.activities.includes(Workspace.currentActivity))) {
+                let area = Qt.rect(window.frameGeometry.x, window.frameGeometry.y, window.frameGeometry.width, window.frameGeometry.height);
+
+                if (geometryContains(area, originalWindow)) {
+                    // Unable to fit window - already contained inside another window - cancel
+                    log('Unable to fit window - already contained inside another window ' + area + ' ' + originalWindow);
+                    return {x: positionAtMoveStart.x, y: positionAtMoveStart.y, width: client.width, height: client.height, noMargins: true};
+                } else {
+                    removeUsedAreas(freeAreas, area);
+                    removeOverlappingSmallerAreas(freeAreas);
+                }
+            }
+        }
+
+        var matchIndex = -1;
+        var matchArea = -1;
+
+        for (var i = 0; i < freeAreas.length; i++) {
+            if (geometryContains(freeAreas[i], originalWindow)) {
+                let area = freeAreas[i].width * freeAreas[i].height;
+                if (area > matchArea) {
+                    log('Found expansion area size: ' + area);
+                    matchArea = area;
+                    matchIndex = i;
+                }
+            }
+        }
+
+        if (matchIndex < 0) {
+            log('Not expanding - try to find shrink');
+            for (var i = 0; i < freeAreas.length; i++) {
+                if (geometryOverlaps(freeAreas[i], originalWindow)) {
+                    let area = freeAreas[i].width * freeAreas[i].height;
+                    if (area > matchArea) {
+                        log('Found shrink area size: ' + area);
+                        matchArea = area;
+                        matchIndex = i;
+                    }
+                }
+            }
+        }
+
+        if (matchIndex >= 0 && !geometryEquals(freeAreas[matchIndex], originalWindow)) {
+            log('Returning fit match: ' + freeAreas[matchIndex]);
+            return freeAreas[matchIndex];
+        }
+
+        log('Unable to fit - returning original...');
+
+        return {x: positionAtMoveStart.x, y: positionAtMoveStart.y, width: client.width, height: client.height, noMargins: true};
+    }
+
+    function geometryContains(geometry, matching) {
+        return ((geometry.left <= matching.left) || (Math.abs(geometry.left - matching.left) < 0.1)) &&
+               ((geometry.right >= matching.right) || (Math.abs(geometry.right - matching.right) < 0.1)) &&
+               ((geometry.top <= matching.top) || (Math.abs(geometry.top - matching.top) < 0.1)) &&
+               ((geometry.bottom >= matching.bottom) || (Math.abs(geometry.bottom - matching.bottom) < 0.1));
+    }
+
+    function geometryOverlaps(geometry, matching) {
+        return !((geometry.right - matching.left < 0.1) ||
+                 (geometry.bottom - matching.top < 0.1) ||
+                 (matching.right - geometry.left < 0.1) ||
+                 (matching.bottom - geometry.top < 0.1));
+    }
+
+    function geometryEquals(geometry, matching) {
+        return (Math.abs(geometry.left - matching.left) < 0.1) &&
+               (Math.abs(geometry.right - matching.right) < 0.1) &&
+               (Math.abs(geometry.top - matching.top) < 0.1) &&
+               (Math.abs(geometry.bottom - matching.bottom) < 0.1);
     }
 
     function getFillGeometry(client, largest) {
@@ -1437,6 +1900,11 @@ SPECIAL_AUTO_TILER_3`;
         // Saved in default settings file ~/.config/kde.org/kwin.conf
         id: settings
         property bool showTilingSuggestions: true
+        property bool autoTilingBlockedCrossSession: false
+        property int autoTilingBlockedMode: 0
+        property string autoTilingIds: "{}"
+        property string allCustomLayouts: "{}"
+        property bool customLayoutsSaveAsPercentages: true
     }
 
     Connections {
@@ -1737,6 +2205,32 @@ SPECIAL_AUTO_TILER_3`;
         }
     }
 
+    ShortcutHandler {
+        name: "Mouse Tiler: Auto Tiler - Block Toggle"
+        text: "Mouse Tiler: Auto Tiler - Block Toggle"
+        sequence: "Ctrl+Alt+B"
+        onActivated: {
+            log('Auto Tiler - Block Toggle triggered!');
+            autoTiler.toggleAutoTilingBlocked();
+        }
+    }
+
+    Repeater {
+        model: [1, 2, 3, 4, 5, 6, 7, 8, 9]
+
+        delegate: Item {
+            ShortcutHandler {
+                name: "Mouse Tiler: Save/Update Custom Layout #" + modelData
+                text: "Mouse Tiler: Save/Update Custom Layout #" + modelData
+                sequence: "Meta+Ctrl+Alt+" + modelData
+                onActivated: {
+                    log('Save/Update Custom Layout #' + modelData + ' triggered!');
+                    saveCustomLayout(modelData);
+                }
+            }
+        }
+    }
+
     ScreenEdgeHandler {
         enabled: autoTiler.shouldShowLeftScreenEdge
         edge: ScreenEdgeHandler.LeftEdge
@@ -1761,8 +2255,8 @@ SPECIAL_AUTO_TILER_3`;
         path: "/org/kde/osdService"
         method: "showText"
 
-        function show(message) {
-            this.arguments = ['dialog-error', message];
+        function show(message, icon = 'dialog-error') {
+            this.arguments = [icon, message];
             this.call();
         }
     }

@@ -35,5 +35,6 @@
       "id": "Providers",
       "enabled": true
     }
-  ]
+  ],
+  "compose.binary.installComposeSystemWide": true
 }

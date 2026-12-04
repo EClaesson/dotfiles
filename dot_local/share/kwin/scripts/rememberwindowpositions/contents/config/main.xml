@@ -29,6 +29,9 @@
         <entry name="restoreKeepBelow" type="Bool">
             <default>true</default>
         </entry>
+        <entry name="restoreNoBorder" type="Bool">
+            <default>true</default>
+        </entry>
         <entry name="restoreWindowsWithoutCaption" type="Bool">
             <default>true</default>
         </entry>
@@ -98,6 +101,14 @@ waterfox-default</default>
             <min>2</min>
             <max>8</max>
         </entry>
+        <entry name="sessionStartBlock" type="Bool">
+            <default>false</default>
+        </entry>
+        <entry name="sessionStartBlockTime" type="Int">
+            <default>25</default>
+            <min>15</min>
+            <max>120</max>
+        </entry>
         <entry name="sessionRestore" type="Bool">
             <default>false</default>
         </entry>
@@ -117,6 +128,9 @@ waterfox-default</default>
             <default>true</default>
         </entry>
         <entry name="sessionRestoreKeepBelow" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="sessionRestoreNoBorder" type="Bool">
             <default>true</default>
         </entry>
         <entry name="sessionRestoreTime" type="Int">
@@ -168,6 +182,17 @@ waterfox-default</default>
         </entry>
         <entry name="printMonitorInfoToLog" type="Bool">
             <default>false</default>
+        </entry>
+        <entry name="liveBackup" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="liveBackupInterval" type="Int">
+            <default>30</default>
+            <min>5</min>
+            <max>600</max>
+        </entry>
+        <entry name="blockLiveBackupOnFullscreen" type="Bool">
+            <default>true</default>
         </entry>
     </group>
 </kcfg>

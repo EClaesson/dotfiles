@@ -62,7 +62,7 @@
         <entry name="showTargetTileHint" type="Bool">
             <default>true</default>
         </entry>
-        <entry name="showTextHint" type="Bool">
+        <entry name="showTextHintv2" type="Bool">
             <default>true</default>
         </entry>
         <entry name="gridTilerOpacity" type="Int">
@@ -128,6 +128,9 @@ SPECIAL_SPLIT_HORIZONTAL
 2x2
 SPECIAL_FILL
 4x2
+SPECIAL_CUSTOM_1
+SPECIAL_CUSTOM_2
+SPECIAL_CUSTOM_3
 SPECIAL_AUTO_TILER_1
 SPECIAL_AUTO_TILER_2
 SPECIAL_AUTO_TILER_3</default>
@@ -202,7 +205,17 @@ SPECIAL_CLOSE
 SPECIAL_AUTO_TILER_TOGGLE
 SPECIAL_AUTO_TILER_1
 SPECIAL_AUTO_TILER_2
-SPECIAL_AUTO_TILER_3</default>
+SPECIAL_AUTO_TILER_3
+SPECIAL_FIT
+SPECIAL_CUSTOM_1
+SPECIAL_CUSTOM_2
+SPECIAL_CUSTOM_3
+SPECIAL_CUSTOM_4
+SPECIAL_CUSTOM_5
+SPECIAL_CUSTOM_6
+SPECIAL_CUSTOM_7
+SPECIAL_CUSTOM_8
+SPECIAL_CUSTOM_9</default>
         </entry>
         <entry name="shortcutChangeMode" type="String">
             <default>Meta+Ctrl+Space</default>
@@ -278,6 +291,9 @@ SPECIAL_AUTO_TILER_3</default>
         </entry>
         <entry name="autoTileRestoreSizeAndPosition" type="Bool">
             <default>true</default>
+        </entry>
+        <entry name="autoTileToggleBehavior" type="Int">
+            <default>0</default>
         </entry>
         <entry name="autoTileIds" type="String">
             <default></default>
@@ -368,6 +384,31 @@ SPECIAL_AUTO_TILER_3</default>
         </entry>
         <entry name="suggestMinimized" type="Bool">
             <default>false</default>
+        </entry>
+        <entry name="toolBarEnabled" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="toolBarPosition" type="Int">
+            <default>3</default>
+        </entry>
+        <entry name="toolBarItems" type="String">
+            <default>CANCEL_MOVE
+TOGGLE_SUGGESTIONS
+TOGGLE_CENTER_IN_TILE
+TOGGLE_SHOW_ALL
+HIDE_TILER
+TOGGLE_AUTO_TILE_DESKTOP
+CLOSE_WINDOW
+TOGGLE_KEEP_ABOVE
+TOGGLE_KEEP_BELOW
+MAXIMIZE
+TRUE_MAXIMIZE
+MINIMIZE_OTHER
+MINIMIZE_OBSTRUCTED
+CUSTOM_LAYOUT_MODE</default>
+        </entry>
+        <entry name="toolBarHoverTime" type="Int">
+            <default>1000</default>
         </entry>
     </group>
 </kcfg>

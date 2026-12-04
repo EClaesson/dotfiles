@@ -3,6 +3,10 @@ MenuBar=Disabled
 [DetailsMode]
 PreviewSize=16
 
+[ExtractDialog]
+3 screens: Height=480
+3 screens: Width=892
+
 [General]
 TabStyle=FixedSize
 Version=202

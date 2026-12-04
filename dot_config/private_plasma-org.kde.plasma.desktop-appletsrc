@@ -87,6 +87,10 @@ hourSpanOm=72
 immutability=1
 plugin=org.kde.plasma.resources-monitor
 
+[Containments][2][Applets][33][Configuration]
+popupHeight=400
+popupWidth=560
+
 [Containments][2][Applets][33][Configuration][Appearance]
 autoFontAndSize=false
 fontFamily=Noto Sans
@@ -101,7 +105,7 @@ DialogHeight=630
 DialogWidth=810
 
 [Containments][2][Applets][33][Configuration][General]
-graphs=[{"_v":3,"type":"cpu","sizes":[-1,-1],"colors":["highlightColor","textColor","textColor"],"sensorsType":["usage","classic",false],"clockAggregator":"average","eCoresCount":0,"thresholds":[85,105]},{"_v":3,"type":"memory","sizes":[-1,-1],"colors":["highlightColor","negativeTextColor"],"sensorsType":["physical","memory-percent"],"thresholds":[70,90]},{"_v":3,"type":"network","sizes":[-1,-1],"colors":["highlightColor","positiveTextColor"],"sensorsType":[false,"kibibyte"],"uplimits":[0,0],"ignoredInterfaces":[],"icons":false},{"_v":3,"type":"disk","sizes":[-1,-1],"colors":["highlightColor","positiveTextColor"],"sensorsType":[false],"uplimits":[0,0],"icons":false,"device":"all"}]
+graphs=[{"_v":4,"type":"cpu","sizes":[-1,-1],"colors":["highlightColor","textColor","textColor"],"sensorsType":["usage","classic",false],"clockAggregator":"average","eCoresCount":0,"thresholds":[85,105],"fontSize":-1},{"_v":4,"type":"memory","sizes":[-1,-1],"colors":["highlightColor","negativeTextColor"],"sensorsType":["physical","physical-percent"],"thresholds":[70,90],"fontSize":-1},{"_v":4,"type":"network","sizes":[-1,-1],"colors":["highlightColor","positiveTextColor"],"sensorsType":[false,"kibibyte"],"uplimits":[0,0],"ignoredInterfaces":[],"icons":false,"fontSize":-1},{"_v":4,"type":"disk","sizes":[-1,-1],"colors":["highlightColor","positiveTextColor"],"sensorsType":[false],"uplimits":[0,0],"icons":false,"device":"all","fontSize":-1}]
 
 [Containments][2][Applets][34]
 immutability=1
@@ -154,7 +158,7 @@ plugin=org.kde.plasma.marginsseparator
 activityId=
 formfactor=0
 immutability=1
-lastScreen=-1
+lastScreen=0
 location=0
 plugin=org.kde.plasma.systemtray
 popupHeight=452
@@ -215,6 +219,10 @@ plugin=org.kde.plasma.brightness
 immutability=1
 plugin=org.kde.plasma.battery
 
+[Containments][2][Applets][7][Applets][37]
+immutability=1
+plugin=org.kde.plasma.dwellclicker
+
 [Containments][2][Applets][7][Applets][8]
 immutability=1
 plugin=org.kde.kdeconnect
@@ -229,8 +237,8 @@ DialogWidth=810
 
 [Containments][2][Applets][7][General]
 disabledStatusNotifiers=spotify-client,steam
-extraItems=org.kde.kdeconnect,org.kde.plasma.battery,org.kde.plasma.networkmanagement,org.kde.kscreen,org.kde.plasma.manage-inputmethod,org.kde.plasma.keyboardlayout,org.kde.plasma.clipboard,org.kde.plasma.brightness,org.kde.plasma.cameraindicator,org.kde.plasma.devicenotifier,org.kde.plasma.keyboardindicator,org.kde.plasma.printmanager,org.kde.plasma.volume,org.kde.plasma.bluetooth,org.kde.plasma.notifications
-knownItems=org.kde.kdeconnect,org.kde.plasma.notifications,org.kde.plasma.weather,org.kde.plasma.battery,org.kde.plasma.networkmanagement,org.kde.plasma.bluetooth,org.kde.kscreen,org.kde.plasma.manage-inputmethod,org.kde.plasma.volume,org.kde.plasma.keyboardlayout,org.kde.plasma.clipboard,org.kde.plasma.brightness,org.kde.plasma.cameraindicator,org.kde.plasma.devicenotifier,org.kde.plasma.keyboardindicator,org.kde.plasma.printmanager,org.kde.plasma.mediacontroller
+extraItems=org.kde.kdeconnect,org.kde.plasma.battery,org.kde.plasma.networkmanagement,org.kde.kscreen,org.kde.plasma.manage-inputmethod,org.kde.plasma.keyboardlayout,org.kde.plasma.clipboard,org.kde.plasma.brightness,org.kde.plasma.cameraindicator,org.kde.plasma.devicenotifier,org.kde.plasma.keyboardindicator,org.kde.plasma.printmanager,org.kde.plasma.volume,org.kde.plasma.bluetooth,org.kde.plasma.notifications,org.kde.plasma.dwellclicker
+knownItems=org.kde.kdeconnect,org.kde.plasma.notifications,org.kde.plasma.weather,org.kde.plasma.battery,org.kde.plasma.networkmanagement,org.kde.plasma.bluetooth,org.kde.kscreen,org.kde.plasma.manage-inputmethod,org.kde.plasma.volume,org.kde.plasma.keyboardlayout,org.kde.plasma.clipboard,org.kde.plasma.brightness,org.kde.plasma.cameraindicator,org.kde.plasma.devicenotifier,org.kde.plasma.keyboardindicator,org.kde.plasma.printmanager,org.kde.plasma.mediacontroller,org.kde.plasma.dwellclicker
 shownItems=org.kde.plasma.volume,chrome_status_icon_1,proton.vpn.app.gtk,org.kde.plasma.notifications,Easy Effects
 
 [Containments][2][General]
@@ -258,6 +266,8 @@ Image=file:///home/eclaesson/.local/share/wallpapers/kanagawa.jpg
 SlidePaths=/home/eclaesson/.local/share/wallpapers/,/usr/share/wallpapers/
 
 [Containments][38]
+ItemGeometries-1080x1920=
+ItemGeometriesVertical=
 activityId=875d287b-0ef8-49c2-90d5-15068b2297e9
 formfactor=0
 immutability=1
@@ -271,6 +281,9 @@ Image=file:///home/eclaesson/.local/share/wallpapers/kanagawa.jpg
 SlidePaths=/home/eclaesson/.local/share/wallpapers/,/usr/share/wallpapers/
 
 [Containments][39]
+ItemGeometries-1080x1920=
+ItemGeometriesHorizontal=
+ItemGeometriesVertical=
 activityId=875d287b-0ef8-49c2-90d5-15068b2297e9
 formfactor=0
 immutability=1
@@ -289,4 +302,4 @@ plugin=org.kde.plasma.mediacontroller
 
 [ScreenMapping]
 itemsOnDisabledScreens=
-screenMapping=
+screenMapping=desktop:/SeedLauncher.desktop,0,875d287b-0ef8-49c2-90d5-15068b2297e9,desktop:/SeedLauncher.lnk,0,875d287b-0ef8-49c2-90d5-15068b2297e9

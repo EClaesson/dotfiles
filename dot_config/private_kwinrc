@@ -41,6 +41,10 @@ verticalAlignment=0
 [TabBox]
 ShowDesktopMode=1
 
+[Tiling][24473b03-643b-4fcf-be45-8dbd7ce19432][]
+padding=4
+tiles={"layoutDirection":"horizontal","tiles":[{"width":0.25},{"width":0.5},{"width":0.25}]}
+
 [Tiling][24473b03-643b-4fcf-be45-8dbd7ce19432][88068288-ccf0-459e-9d3c-53ea096b169f]
 padding=4
 tiles={"layoutDirection":"horizontal","tiles":[{"width":0.25},{"width":0.5},{"width":0.25}]}
@@ -67,6 +71,10 @@ tiles={"layoutDirection":"horizontal","tiles":[{"width":0.25},{"width":0.5},{"wi
 [Tiling][44419433-1418-5f4c-a960-27db0f016652]
 tiles={"layoutDirection":"horizontal","tiles":[{"width":0.25},{"width":0.5},{"width":0.25}]}
 
+[Tiling][a86a2741-82e5-41b7-a0f8-a70a460ff424][]
+padding=4
+tiles={"layoutDirection":"horizontal","tiles":[{"width":0.25},{"width":0.5},{"width":0.25}]}
+
 [Tiling][a86a2741-82e5-41b7-a0f8-a70a460ff424][926cd492-7908-4339-b166-14c257807206]
 padding=4
 tiles={"layoutDirection":"horizontal","tiles":[{"width":0.25},{"width":0.5},{"width":0.25}]}
@@ -83,6 +91,10 @@ tiles={"layoutDirection":"horizontal","tiles":[{"width":0.25},{"width":0.5},{"wi
 padding=4
 tiles={"layoutDirection":"horizontal","tiles":[{"width":0.25},{"width":0.5},{"width":0.25}]}
 
+[Tiling][aac10ec1-3911-4e48-9ca1-06c32a2f7fd6][]
+padding=4
+tiles={"layoutDirection":"horizontal","tiles":[{"width":0.25},{"width":0.5},{"width":0.25}]}
+
 [Tiling][aac10ec1-3911-4e48-9ca1-06c32a2f7fd6][926cd492-7908-4339-b166-14c257807206]
 padding=4
 tiles={"layoutDirection":"horizontal","tiles":[{"width":0.25},{"width":0.5},{"width":0.25}]}
@@ -96,6 +108,10 @@ padding=4
 tiles={"layoutDirection":"horizontal","tiles":[{"width":0.25},{"width":0.5},{"width":0.25}]}
 
 [Tiling][aac10ec1-3911-4e48-9ca1-06c32a2f7fd6][f41f2a91-b192-45a0-9fcd-0d765ad9d76b]
+padding=4
+tiles={"layoutDirection":"horizontal","tiles":[{"width":0.25},{"width":0.5},{"width":0.25}]}
+
+[Tiling][d2ceade3-7274-4ff1-b2ed-e5a81db7548e][]
 padding=4
 tiles={"layoutDirection":"horizontal","tiles":[{"width":0.25},{"width":0.5},{"width":0.25}]}
 
@@ -121,8 +137,8 @@ ElectricBorderTiling=false
 
 [Windows_HDR]
 MaxFrameAverage=0
-MaxLuminance=418
-Reference=418
+MaxLuminance=400
+Reference=400
 
 [Xwayland]
 Scale=1

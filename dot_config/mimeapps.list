@@ -9,3 +9,4 @@ x-scheme-handler/http=firefox.desktop;
 x-scheme-handler/https=firefox.desktop;
 x-scheme-handler/podman-desktop=Podman Desktop.desktop
 x-scheme-handler/claude-cli=claude-code-url-handler.desktop
+x-scheme-handler/discord-1296840202995896363=discord-1296840202995896363.desktop
